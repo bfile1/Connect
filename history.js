@@ -5,7 +5,7 @@ const canViewHistory=()=>membership?.slots.length===1&&[0,1].includes(membership
 function resetHistory(){historyRequest++;historyFilters={person:'all',from:'',to:'',page:0}}
 function formatHistoryDay(value){return new Date(value+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 function historyQuery(family,filters){
- const params=new URLSearchParams({family_id:'eq.'+family,select:'day,person,mood,wellbeing,happiness,energy,note',order:'day.desc,person.asc',limit:String(HISTORY_PAGE_SIZE+1),offset:String(filters.page*HISTORY_PAGE_SIZE)});
+ const params=new URLSearchParams({family_id:'eq.'+family,select:'day,person,mood,wellbeing,happiness,energy,note,snapshot_path',order:'day.desc,person.asc',limit:String(HISTORY_PAGE_SIZE+1),offset:String(filters.page*HISTORY_PAGE_SIZE)});
  if(filters.person!=='all')params.set('person','eq.'+filters.person);
  if(filters.from)params.append('day','gte.'+filters.from);
  if(filters.to)params.append('day','lte.'+filters.to);
@@ -33,7 +33,7 @@ async function loadHistory(){
   const more=rows.length>HISTORY_PAGE_SIZE,entries=rows.slice(0,HISTORY_PAGE_SIZE);
   const groups=new Map();for(const entry of entries){if(!groups.has(entry.day))groups.set(entry.day,[]);groups.get(entry.day).push(entry)}
   $('#historystatus').textContent=entries.length?`${entries.length} check-in${entries.length===1?'':'s'} on this page · Page ${filters.page+1}`:'No check-ins found for these dates and person. Missing days simply mean no check-in was saved.';
-  $('#historyentries').innerHTML=[...groups].map(([date,checks])=>`<section class="history-day"><h3><time datetime="${esc(date)}">${esc(formatHistoryDay(date))}</time></h3><div class="history-cards">${checks.map(c=>`<article class="history-entry"><div class="history-name"><span class="avatar">${people[c.person].emoji}</span><strong>${esc(people[c.person].name)}</strong><span>${['😔 Tough','🙁 Low','😐 Okay','🙂 Good','😄 Great'][c.mood]}</span></div><dl><div><dt>Wellbeing</dt><dd>${c.wellbeing} / 5</dd></div><div><dt>Happiness</dt><dd>${c.happiness} / 5</dd></div><div><dt>Energy</dt><dd>${c.energy} / 5</dd></div></dl>${c.note?`<p class="history-note">${esc(c.note)}</p>`:'<p class="history-no-note">No extra note this day.</p>'}</article>`).join('')}</div></section>`).join('');
-  $('#historyentries').setAttribute('aria-busy','false');$('#historyprev').disabled=filters.page===0;$('#historynext').disabled=!more;
- }catch(error){if(id!==historyRequest||tab!=='history')return;$('#historystatus').textContent='Could not load the journal. '+error.message;$('#historyentries').setAttribute('aria-busy','false');$('#historyprev').disabled=filters.page===0}
+  $('#historyentries').innerHTML=[...groups].map(([date,checks])=>`<section class="history-day"><h3><time datetime="${esc(date)}">${esc(formatHistoryDay(date))}</time></h3><div class="history-cards">${checks.map(c=>`<article class="history-entry"><div class="history-name"><span class="avatar">${esc(people[c.person].emoji)}</span><strong>${esc(people[c.person].name)}</strong><span>${moodText(c.mood)}</span></div><dl><div><dt>Wellbeing</dt><dd>${scoreText(c.wellbeing)}</dd></div><div><dt>Happiness</dt><dd>${scoreText(c.happiness)}</dd></div><div><dt>Energy</dt><dd>${scoreText(c.energy)}</dd></div></dl>${c.note?`<p class="history-note">${esc(c.note)}</p>`:'<p class="history-no-note">No extra note this day.</p>'}${snapshotMarkup(c.snapshot_path)}</article>`).join('')}</div></section>`).join('');
+  hydrateSnapshots($('#historyentries'));$('#historyentries').setAttribute('aria-busy','false');$('#historyprev').disabled=filters.page===0;$('#historynext').disabled=!more;
+ }catch(error){if(id!==historyRequest||tab!=='history')return;$('#historystatus').textContent='Could not load the journal. '+error.message;hydrateSnapshots($('#historyentries'));$('#historyentries').setAttribute('aria-busy','false');$('#historyprev').disabled=filters.page===0}
 }

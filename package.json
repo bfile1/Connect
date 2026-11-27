@@ -4,11 +4,13 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check app.js && node --check cloud.js && node --check config.js && node --check build.js && node --check push.js && node --check sw.js && node --check history.js",
+    "check": "node --check server.js && node --check app.js && node --check cloud.js && node --check config.js && node --check build.js && node --check push.js && node --check sw.js && node --check history.js && node --check features.js && node --check appearance.js",
     "build": "node build.js",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/family-browser.cjs"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.3.14"
+    "@electric-sql/pglite": "0.3.14",
+    "playwright": "1.62.1"
   }
 }

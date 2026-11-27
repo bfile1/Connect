@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+const dad='00000000-0000-0000-0000-000000000001',ipad='00000000-0000-0000-0000-000000000003',outsider='00000000-0000-0000-0000-000000000004',family='10000000-0000-0000-0000-000000000001',other='10000000-0000-0000-0000-000000000002',idea='20000000-0000-0000-0000-000000000001';
+test('family upgrade preserves old data, permits skipped answers, protects profiles/photos and idempotent votes',async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema public,auth to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated;
+  create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid() primary key,bucket_id text,name text);alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;
+  insert into auth.users values('${dad}'),('${ipad}'),('${outsider}');`);
+  await db.exec(await readFile(new URL('../supabase/schema.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../supabase/notifications.sql',import.meta.url),'utf8'));
+  await db.exec(`insert into public.connect_members values('${dad}','${family}',array[0]),('${ipad}','${family}',array[2,3,4]),('${outsider}','${other}',array[0]);
+  insert into public.connect_checkins values('${family}','2026-10-01',2,3,4,5,2,'An existing family note');
+  insert into public.connect_ideas(id,family_id,person,category,body) values('${idea}','${family}',2,'🌳 Outings','An existing idea');
+  insert into public.connect_votes values('${idea}','${family}',2);`);
+  const before=await db.query('select * from public.connect_checkins');
+  const sql=await readFile(new URL('../supabase/migrations/20261128_family_updates.sql',import.meta.url),'utf8');await db.exec(sql);await db.exec(sql);
+  const after=await db.query('select family_id,day,person,mood,wellbeing,happiness,energy,note from public.connect_checkins');assert.deepEqual(after.rows,before.rows);
+  assert.deepEqual((await db.query('select * from connect_backups.checkins_20261128')).rows,before.rows);
+  assert.equal((await db.query('select count(*)::int n from public.connect_votes')).rows[0].n,1);
+  assert.equal((await db.query("select public from storage.buckets where id='connect-snapshots'")).rows[0].public,false);
+  await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${ipad}',false);`);
+  await assert.rejects(db.query('select * from connect_backups.checkins_20261128'),/permission denied/);
+  await db.query(`insert into public.connect_checkins(family_id,day,person,mood,wellbeing,happiness,energy,note) values($1,'2026-11-28',2,null,null,4,null,'Only happiness today')`,[family]);
+  let check=(await db.query("select * from public.connect_checkins where day='2026-11-28'")).rows[0];assert.equal(check.mood,null);assert.equal(check.happiness,4);assert.equal(check.energy,null);
+  await db.exec(`update public.connect_checkins set energy=5 where day='2026-11-28';update public.connect_profiles set name='Buds',icon='🐨',age=8 where person=2;`);
+  assert.equal((await db.query('select name from public.connect_profiles where person=2')).rows[0].name,'Buds');
+  await db.exec("update public.connect_profiles set name='Not Dad' where person=0");assert.equal((await db.query('select name from public.connect_profiles where person=0')).rows[0].name,'Dad');
+  await assert.rejects(db.exec('update public.connect_profiles set person=1 where person=2'),/permission denied/);
+  await assert.rejects(db.exec("update public.connect_profiles set name='' where person=2"),/check constraint/);
+  const photo=family+'/2/30000000-0000-0000-0000-000000000001.jpg';
+  await db.query("insert into storage.objects(bucket_id,name) values('connect-snapshots',$1)",[photo]);
+  await assert.rejects(db.query("insert into storage.objects(bucket_id,name) values('connect-snapshots',$1)",[family+'/0/30000000-0000-0000-0000-000000000001.jpg']),/row-level security/);
+  await db.query("update public.connect_checkins set snapshot_path=$1 where day='2026-11-28'",[photo]);
+  await assert.rejects(db.query("update public.connect_checkins set snapshot_path=$1 where day='2026-11-28'",[other+'/2/30000000-0000-0000-0000-000000000001.jpg']),/check constraint/);
+  await db.exec(`select set_config('request.jwt.claim.sub','${outsider}',false)`);
+  assert.equal((await db.query('select * from storage.objects')).rows.length,0);assert.equal((await db.query('select * from public.connect_profiles')).rows.length,5);
+  await db.exec(`select set_config('request.jwt.claim.sub','${dad}',false)`);
+  assert.equal((await db.query('select * from storage.objects')).rows.length,1);
+  const vote=`insert into public.connect_votes values('${idea}','${family}',0) on conflict(idea_id,person) do nothing`;
+  await db.exec(vote);await db.exec(vote);assert.equal((await db.query('select * from public.connect_votes where person=0')).rows.length,1);
+  await db.exec('reset role');await db.exec(sql);assert.equal((await db.query('select name from public.connect_profiles where person=2')).rows[0].name,'Buds');
+  assert.equal((await db.query('select count(*)::int n from connect_backups.checkins_20261128')).rows[0].n,1);
+ }finally{await db.close()}
+});

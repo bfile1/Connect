@@ -37,3 +37,6 @@ Run `npm ci` then `npm test` for the database, access-control, retry, and servic
 
 ## Check-in journal
 Mum and Dad have a **History** tab with member and inclusive date-range filters, daily grouping, notes, and all three wellbeing/happiness/energy scores. Results are fetched in pages of 50 with an extra row to detect the next page, so older check-ins remain accessible beyond Supabase's default API row cap. The daily screen fetches only today's check-ins. No database migration is needed: existing dated records are used. Each person has one current record per date; changing a check-in replaces that day's previous values, rather than retaining a separate revision history. History navigation is offered to parents; the existing database policy still treats check-ins as shared family data.
+
+## Staged family interface improvements
+See [the data-preserving upgrade guide](supabase/UPGRADE-20261128.md) for themes, category ideas, optional check-ins, profile editing, snapshots and love fixes. These require an additive database migration and staging validation before production deployment. Existing daily/history records remain attached to stable person IDs.
