@@ -19,6 +19,8 @@ test('family upgrade preserves old data, permits skipped answers, protects profi
   const sql=await readFile(new URL('../supabase/migrations/20261128_family_updates.sql',import.meta.url),'utf8');await db.exec(sql);await db.exec(sql);
   const after=await db.query('select family_id,day,person,mood,wellbeing,happiness,energy,note from public.connect_checkins');assert.deepEqual(after.rows,before.rows);
   assert.deepEqual((await db.query('select * from connect_backups.checkins_20261128')).rows,before.rows);
+  const protections=(await db.query("select c.relrowsecurity from pg_class c join pg_namespace n on c.relnamespace=n.oid where n.nspname='connect_backups' and c.relkind='r'")).rows;assert.equal(protections.length,5);assert(protections.every(row=>row.relrowsecurity));
+  assert.equal((await db.query("select count(*)::int n from pg_policies where schemaname='connect_backups'")).rows[0].n,0);
   assert.equal((await db.query('select count(*)::int n from public.connect_votes')).rows[0].n,1);
   assert.equal((await db.query("select public from storage.buckets where id='connect-snapshots'")).rows[0].public,false);
   await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${ipad}',false);`);

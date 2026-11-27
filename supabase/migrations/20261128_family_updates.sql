@@ -10,6 +10,12 @@ create table if not exists connect_backups.ideas_20261128 as table public.connec
 create table if not exists connect_backups.votes_20261128 as table public.connect_votes;
 create table if not exists connect_backups.members_20261128 as table public.connect_members;
 revoke all on all tables in schema connect_backups from public,anon,authenticated;
+-- No client policies: backup copies are accessible only to the database administrator.
+alter table connect_backups.checkins_20261128 enable row level security;
+alter table connect_backups.messages_20261128 enable row level security;
+alter table connect_backups.ideas_20261128 enable row level security;
+alter table connect_backups.votes_20261128 enable row level security;
+alter table connect_backups.members_20261128 enable row level security;
 alter table public.connect_checkins alter column mood drop not null;
 alter table public.connect_checkins alter column wellbeing drop not null;
 alter table public.connect_checkins alter column happiness drop not null;
@@ -35,12 +41,18 @@ insert into public.connect_profiles(family_id,person,name,icon,age)
 alter table public.connect_profiles enable row level security;
 revoke all on public.connect_profiles from anon,authenticated;
 grant select,update on public.connect_profiles to authenticated;
-drop policy if exists "Family profiles" on public.connect_profiles;
-create policy "Family profiles" on public.connect_profiles for select to authenticated using(family_id in(select family_id from public.connect_members where user_id=auth.uid()));
-drop policy if exists "Edit own profile" on public.connect_profiles;
-create policy "Edit own profile" on public.connect_profiles for update to authenticated
+do $$ begin
+ if not exists(select 1 from pg_policies where schemaname='public' and tablename='connect_profiles' and policyname='Family profiles') then
+  create policy "Family profiles" on public.connect_profiles for select to authenticated using(family_id in(select family_id from public.connect_members where user_id=auth.uid()));
+ end if;
+end $$;
+do $$ begin
+ if not exists(select 1 from pg_policies where schemaname='public' and tablename='connect_profiles' and policyname='Edit own profile') then
+  create policy "Edit own profile" on public.connect_profiles for update to authenticated
  using(exists(select 1 from public.connect_members m where m.user_id=auth.uid() and m.family_id=connect_profiles.family_id and connect_profiles.person=any(m.slots)))
  with check(exists(select 1 from public.connect_members m where m.user_id=auth.uid() and m.family_id=connect_profiles.family_id and connect_profiles.person=any(m.slots)));
+ end if;
+end $$;
 -- Do not allow a profile edit to rename/reassign stable identity keys.
 revoke update on public.connect_profiles from authenticated;
 grant update(name,icon,age) on public.connect_profiles to authenticated;
@@ -50,10 +62,19 @@ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 do $$ begin
  if exists(select 1 from storage.buckets where id='connect-snapshots' and public) then raise exception 'connect-snapshots must be a private bucket. Review existing bucket configuration.'; end if;
 end $$;
-drop policy if exists "Connect family photos" on storage.objects;
-create policy "Connect family photos" on storage.objects for select to authenticated using(bucket_id='connect-snapshots' and exists(select 1 from public.connect_members m where m.user_id=auth.uid() and split_part(name,'/',1)=m.family_id::text));
-drop policy if exists "Connect upload own photos" on storage.objects;
-create policy "Connect upload own photos" on storage.objects for insert to authenticated with check(bucket_id='connect-snapshots' and name ~ '^[a-f0-9-]{36}/[0-4]/[a-f0-9-]{36}[.]jpg$' and exists(select 1 from public.connect_members m where m.user_id=auth.uid() and split_part(name,'/',1)=m.family_id::text and split_part(name,'/',2)=any(array(select unnest(m.slots)::text))));
-drop policy if exists "Connect remove own photos" on storage.objects;
-create policy "Connect remove own photos" on storage.objects for delete to authenticated using(bucket_id='connect-snapshots' and exists(select 1 from public.connect_members m where m.user_id=auth.uid() and split_part(name,'/',1)=m.family_id::text and split_part(name,'/',2)=any(array(select unnest(m.slots)::text))));
+do $$ begin
+ if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='Connect family photos') then
+  create policy "Connect family photos" on storage.objects for select to authenticated using(bucket_id='connect-snapshots' and exists(select 1 from public.connect_members m where m.user_id=auth.uid() and split_part(name,'/',1)=m.family_id::text));
+ end if;
+end $$;
+do $$ begin
+ if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='Connect upload own photos') then
+  create policy "Connect upload own photos" on storage.objects for insert to authenticated with check(bucket_id='connect-snapshots' and name ~ '^[a-f0-9-]{36}/[0-4]/[a-f0-9-]{36}[.]jpg$' and exists(select 1 from public.connect_members m where m.user_id=auth.uid() and split_part(name,'/',1)=m.family_id::text and split_part(name,'/',2)=any(array(select unnest(m.slots)::text))));
+ end if;
+end $$;
+do $$ begin
+ if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='Connect remove own photos') then
+  create policy "Connect remove own photos" on storage.objects for delete to authenticated using(bucket_id='connect-snapshots' and exists(select 1 from public.connect_members m where m.user_id=auth.uid() and split_part(name,'/',1)=m.family_id::text and split_part(name,'/',2)=any(array(select unnest(m.slots)::text))));
+ end if;
+end $$;
 commit;
