@@ -34,11 +34,12 @@ function checkin(){
  $('#checkform').onsubmit=async e=>{
   e.preventDefault();if(saving)return;if(current===null)return $('#picker').showModal();
   const person=current,button=e.target.querySelector('.primary');setSaving(true);button.disabled=true;button.textContent='Saving…';
-  try{await saveCheckin(person,draft);checkinDrafts.delete(key);await loadCloud();toast('Your check-in is saved. Thanks for sharing ♡');if(person>1)current=null;render();if(person>1)$('#picker').showModal()}
+  try{await saveCheckin(person,draft);checkinDrafts.delete(key);await loadCloud();toast('Your check-in is saved. Thanks for sharing ♡');window.ConnectNative?.success();if(person>1)current=null;render();if(person>1)$('#picker').showModal()}
   catch(error){toast('Could not finish saving: '+error.message);button.textContent=previous?'Update my check-in ♡':'Share my check-in ♡'}
   finally{setSaving(false);if(button.isConnected)button.disabled=false}
  };
  const shared=Object.entries(data.checks[day()]??{});if(shared.length)$('#content').insertAdjacentHTML('beforeend',`<section class="card" style="margin-top:22px"><h2>Today’s little moments</h2>${shared.map(([i,c])=>`<div class="entry"><strong>${esc(people[i].emoji)} ${esc(people[i].name)} · ${moodText(c.mood)}</strong>${timestampMarkup(c.created_at,c.updated_at,{date:c.day,label:"Submitted"})}<p>Wellbeing ${scoreText(c.wellbeing)} · Happiness ${scoreText(c.happiness)} · Energy ${scoreText(c.energy)}</p>${c.note?`<p>${esc(c.note)}</p>`:''}${snapshotMarkup(c.snapshot_path,c.snapshot_at)}</div>`).join('')}</section>`);
+ if(window.ConnectNative?.isNative){$('#snapshot').hidden=true;const choose=document.createElement('button');choose.type='button';choose.className='quiet';choose.textContent='Take or choose a photo';choose.onclick=async()=>{try{const file=await window.ConnectNative.pickSnapshot();if(!file)return;draft.file=file;draft.uploadedPath=null;draft.removePhoto=false;remember();showSelectedPhoto();$('#photostatus').textContent='Photo selected';$('#removephoto').hidden=false}catch{toast('No photo was selected. You can try again.')}};$('#snapshot').after(choose)}
  hydrateSnapshots($('#content'));
 }
 function messages(){
@@ -69,8 +70,12 @@ async function toggleLove(id){
 }
 $('#switch').onclick=()=>{if(saving)return;current=null;render();$('#picker').showModal()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(saving)return;tab=b.dataset.tab;render()});initialiseAuth();
-$('#signout').onclick=async()=>{if(saving)return;authGeneration++;loadSequence++;try{await request('/auth/v1/logout',{method:'POST'})}catch{}$('#pushsettings').close();$('#profilesettings').close();$('#familysettings').close();resetHistory();session=null;membership=null;current=null;data={checks:{},messages:[],ideas:[]};checkinDrafts.clear();snapshotCache.clear();ideaDraft={text:'',category:'🌳 Outings'};applyProfiles([]);localStorage.removeItem('connect-session');showLogin()};
+$('#signout').onclick=async()=>{if(saving)return;if(window.ConnectNative?.isNative){try{const token=await window.ConnectNative.registeredToken();if(token)await pushAPI({action:'unsubscribe-native',token});await window.ConnectNative.disablePush()}catch{}}authGeneration++;loadSequence++;try{await request('/auth/v1/logout',{method:'POST'})}catch{}$('#accountsettings').close();$('#account').hidden=true;$('#pushsettings').close();$('#profilesettings').close();$('#familysettings').close();resetHistory();session=null;membership=null;current=null;data={checks:{},messages:[],ideas:[]};checkinDrafts.clear();snapshotCache.clear();ideaDraft={text:'',category:'🌳 Outings'};applyProfiles([]);try{await saveAuthSession(null);await saveRecoveryVerifier(null)}catch{}showLogin()};
 setInterval(()=>{
  if(!session||!membership||saving||votePending.size||checkinDrafts.size||document.querySelector('form')?.contains(document.activeElement))return;
  loadCloud().then(changed=>{if(changed&&!saving&&!votePending.size&&!checkinDrafts.size&&!document.querySelector('form')?.contains(document.activeElement))render()}).catch(()=>{});
 },30000);
+
+window.addEventListener('connect:resume',()=>{if(session&&membership&&!saving&&!checkinDrafts.size)loadCloud().then(changed=>{if(changed)render()}).catch(()=>toast('Updates are unavailable. Check your connection.'))});
+window.addEventListener('offline',()=>{const b=$('#connectionstatus');if(b){b.hidden=false;b.textContent='You’re offline. Saved entries remain in your family account; new submissions need a connection.'}});
+window.addEventListener('online',()=>{if($('#connectionstatus'))$('#connectionstatus').hidden=true});

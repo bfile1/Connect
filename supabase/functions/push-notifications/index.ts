@@ -1,8 +1,9 @@
+import { createAPNsSender } from '../_shared/apns.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
 import webpush from 'npm:web-push@3.6.7';
 
 // The browser never receives service-role, VAPID-private, or webhook keys.
-export function createHandler({ env, admin, push, now = () => Date.now() }) {
+export function createHandler({ env, admin, push, apple = null, now = () => Date.now() }) {
  const allowedOrigin = env.get('CONNECT_SITE_URL') || 'https://connect-7t0.pages.dev';
  const cors = { 'Access-Control-Allow-Origin': allowedOrigin, 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' };
  const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -25,6 +26,8 @@ export function createHandler({ env, admin, push, now = () => Date.now() }) {
    const members=check(await admin.from('connect_members').select('user_id,slots').eq('family_id',event.family_id));
    const parents=members.filter(m=>m.slots.length===1 && [0,1].includes(m.slots[0])).map(m=>m.user_id);
    const subscribers=parents.length?check(await admin.from('connect_push_subscriptions').select('*').eq('family_id',event.family_id).in('user_id',parents)):[];
+   const nativeSubs=parents.length?check(await admin.from('connect_native_push_subscriptions').select('*').eq('family_id',event.family_id).in('user_id',parents)):[];
+   const nativeSent=check(await admin.from('connect_native_push_deliveries').select('subscription_id').eq('event_id',event.id));
    const sent=check(await admin.from('connect_push_deliveries').select('subscription_id').eq('event_id',event.id));
    let failed=false;
    // Generic lock-screen text: never include the child's name, scores, or message.
@@ -32,13 +35,14 @@ export function createHandler({ env, admin, push, now = () => Date.now() }) {
    for(const sub of subscribers) {
     if(sent.some(x=>x.subscription_id===sub.id)) continue;
     try {
-     await push.sendNotification(sub.subscription,payload,{TTL:86400,timeout:10000});
+     configurePush();await push.sendNotification(sub.subscription,payload,{TTL:86400,timeout:10000});
      check(await admin.from('connect_push_deliveries').insert({event_id:event.id,subscription_id:sub.id}));
     } catch(error) {
      if([404,410].includes(error.statusCode)) check(await admin.from('connect_push_subscriptions').delete().eq('id',sub.id));
      else failed=true;
     }
    }
+   for(const sub of nativeSubs){if(nativeSent.some(x=>x.subscription_id===sub.id))continue;try{if(!apple)throw new Error('Apple notifications are unavailable.');await apple(sub,JSON.parse(payload));check(await admin.from('connect_native_push_deliveries').insert({event_id:event.id,subscription_id:sub.id}))}catch(error){if(error.statusCode===410)check(await admin.from('connect_native_push_subscriptions').delete().eq('id',sub.id));else failed=true}}
    check(await admin.from('connect_push_events').update({locked_until:null,...(!failed?{delivered_at:new Date(now()).toISOString()}:{})}).eq('id',event.id));
   } catch(error) {
    await admin.from('connect_push_events').update({locked_until:null}).eq('id',event.id);
@@ -46,7 +50,8 @@ export function createHandler({ env, admin, push, now = () => Date.now() }) {
   }
  }
  return async function handler(req) {
-  if(req.method==='OPTIONS') return new Response(null,{status:204,headers:cors});
+  const requestCors={...cors,'Access-Control-Allow-Origin':req.headers.get('origin')==='capacitor://localhost'?'capacitor://localhost':allowedOrigin};const reply=(status,body)=>new Response(JSON.stringify(body),{status,headers:{...requestCors,'Content-Type':'application/json'}});
+  if(req.method==='OPTIONS') return new Response(null,{status:204,headers:requestCors});
   if(req.method!=='POST') return reply(405,{error:'Use POST.'});
   try {
    const raw=await req.text();if(raw.length>8192)return reply(413,{error:'Request too large.'});
@@ -61,7 +66,6 @@ export function createHandler({ env, admin, push, now = () => Date.now() }) {
     const a=await digest(secret||''),b=await digest(supplied);
     let difference=0;for(let i=0;i<a.length;i++)difference|=a[i]^b[i];
     if(!secret || !supplied || difference) return reply(401,{error:'Unauthorized.'});
-    configurePush();
     const pending=check(await admin.from('connect_push_events').select('*').is('delivered_at',null).order('created_at').limit(20));
     for(const event of pending) await deliver(event);
     return reply(200,{processed:pending.length});
@@ -72,6 +76,16 @@ export function createHandler({ env, admin, push, now = () => Date.now() }) {
    if(authError || !auth.user)return reply(401,{error:'Sign in again.'});
    const membership=check(await admin.from('connect_members').select('family_id,slots').eq('user_id',auth.user.id).maybeSingle());
    if(!membership || membership.slots.length!==1 || ![0,1].includes(membership.slots[0]))return reply(403,{error:'Notifications are available to Mum and Dad only.'});
+   if(body.action==='subscribe-native'||body.action==='unsubscribe-native'){
+    if(typeof body.token!=='string'||!/^[a-fA-F0-9]{64,200}$/.test(body.token)||body.token.length%2)return reply(400,{error:'Invalid Apple device token.'});
+    const environment=env.get('APNS_ENVIRONMENT')||'production';if(!['development','production'].includes(environment))return reply(503,{error:'Apple notifications are not configured.'});
+    if(body.action==='unsubscribe-native'){check(await admin.from('connect_native_push_subscriptions').delete().eq('token',body.token).eq('user_id',auth.user.id));return reply(200,{ok:true})}
+    if(!['APNS_TEAM_ID','APNS_KEY_ID','APNS_PRIVATE_KEY','APNS_TOPIC'].every(name=>env.get(name)))return reply(503,{error:'Apple notifications are not configured yet.'});
+    const old=check(await admin.from('connect_native_push_subscriptions').select('user_id').eq('token',body.token).eq('environment',environment).maybeSingle());
+    if(old&&old.user_id!==auth.user.id)return reply(409,{error:'Turn off notifications on the previous account first.'});
+    check(await admin.from('connect_native_push_subscriptions').upsert({user_id:auth.user.id,family_id:membership.family_id,token:body.token,environment},{onConflict:'token,environment'}));
+    return reply(200,{ok:true});
+   }
    if(body.action==='config') {
     const key=env.get('VAPID_PUBLIC_KEY');if(!key)return reply(503,{error:'Phone notifications are not set up yet.'});
     return reply(200,{publicKey:key});
@@ -99,5 +113,6 @@ export function createHandler({ env, admin, push, now = () => Date.now() }) {
 // Edge runtime entrypoint
 if (typeof Deno !== 'undefined') {
  const admin=createClient(Deno.env.get('SUPABASE_URL'),Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}});
- Deno.serve(createHandler({env:Deno.env,admin,push:webpush}));
+ let client;const apple=createAPNsSender({env:Deno.env,fetcher:(url,options)=>{client??=Deno.createHttpClient({http2:true,http1:false});return fetch(url,{...options,client})}});
+ Deno.serve(createHandler({env:Deno.env,admin,push:webpush,apple}));
 }

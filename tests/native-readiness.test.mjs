@@ -1,0 +1,21 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile,writeFile,readdir} from 'node:fs/promises';import vm from 'node:vm';import {spawnSync} from 'node:child_process';import path from 'node:path';import plist from 'plist';import {PNG} from 'pngjs';
+const root=path.resolve(new URL('..',import.meta.url).pathname);
+test('native auth uses Keychain only and never falls back to browser token storage',async()=>{
+ const saved=[],local=new Map([['connect-session','{"access_token":"old-web-token"}']]);const context={window:{ConnectNative:{isNative:true,async readSession(){return {access_token:'native-token'}},async writeSession(value){saved.push(value)}}},localStorage:{getItem:k=>local.get(k),setItem:(k,v)=>local.set(k,v),removeItem:k=>local.delete(k)}};vm.createContext(context);vm.runInContext(await readFile(new URL('../auth-store.js',import.meta.url),'utf8'),context);
+ assert.equal((await context.readAuthSession()).access_token,'native-token');assert(!local.has('connect-session'));await context.saveAuthSession({access_token:'next'});assert.equal(saved[0].access_token,'next');assert(!local.has('connect-session'));context.window.ConnectNative.readSession=async()=>{throw new Error('Locked')};await assert.rejects(context.readAuthSession(),/Locked/);context.window.ConnectNative.writeSession=async()=>{throw new Error('Locked')};await assert.rejects(context.saveAuthSession(null),/Locked/);assert.equal(await context.readAuthSession(),null);
+});
+test('iOS bundle generation is staged, release-gated and contains no administrative setup or server keys',async()=>{
+ const original=await readFile(path.join(root,'capacitor.config.json'));
+ try{
+  const env={...process.env,CONNECT_SUPABASE_URL:'https://staging-example.supabase.co',CONNECT_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',CONNECT_PUBLIC_SITE_URL:'https://staging.connect.example',APNS_PRIVATE_KEY:'NEVER_BUNDLE_SERVER_KEY',SUPABASE_SERVICE_ROLE_KEY:'NEVER_BUNDLE_SERVICE_KEY'};
+  let result=spawnSync(process.execPath,['scripts/build-ios.js'],{cwd:root,env,encoding:'utf8'});assert.equal(result.status,0,result.stderr);const files=await readdir(path.join(root,'native-dist'));assert(!files.includes('push-setup.html'));assert(!files.includes('sw.js'));const config=await readFile(path.join(root,'native-dist/config.js'),'utf8');assert(!config.includes('NEVER_BUNDLE'));assert(config.includes('requirePKCE'));assert((await readFile(path.join(root,'native-dist/native.js'),'utf8')).length>1000);
+  result=spawnSync(process.execPath,['scripts/build-ios.js'],{cwd:root,env:{...env,CONNECT_IOS_RELEASE:'1'},encoding:'utf8'});assert.notEqual(result.status,0);assert(result.stderr.includes('Missing'));
+ }finally{await writeFile(path.join(root,'capacitor.config.json'),original)}
+});
+test('native project registers Keychain, notification callbacks and explicit iOS permissions',async()=>{
+ const icon=PNG.sync.read(await readFile(new URL('../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',import.meta.url)));assert.equal(icon.width,1024);assert.equal(icon.height,1024);assert.equal(icon.colorType,2);
+ const info=plist.parse(await readFile(new URL('../ios/App/App/Info.plist',import.meta.url),'utf8'));assert(info.NSCameraUsageDescription);assert(info.NSPhotoLibraryUsageDescription);assert.equal(info.NSAppTransportSecurity,undefined);assert.equal(info.ITSAppUsesNonExemptEncryption,false);
+ const scene=await readFile(new URL('../ios/App/App/SceneDelegate.swift',import.meta.url),'utf8');assert(scene.includes('ConnectViewController()'));const bridge=await readFile(new URL('../ios/App/App/ConnectViewController.swift',import.meta.url),'utf8');assert(bridge.includes('registerPluginInstance(SecureSessionPlugin())'));const app=await readFile(new URL('../ios/App/App/AppDelegate.swift',import.meta.url),'utf8');assert(app.includes('capacitorDidRegisterForRemoteNotifications'));
+ const keychain=await readFile(new URL('../ios/App/App/SecureSessionPlugin.swift',import.meta.url),'utf8');assert(keychain.includes('kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly'));assert(!keychain.includes('UserDefaults.standard'));
+ const privacy=plist.parse(await readFile(new URL('../ios/App/App/PrivacyInfo.xcprivacy',import.meta.url),'utf8'));assert.equal(privacy.NSPrivacyTracking,false);assert(privacy.NSPrivacyCollectedDataTypes.length>=4);
+});
