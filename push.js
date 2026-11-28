@@ -7,7 +7,7 @@ async function openPushSettings(){
  if(!isParent())return;
  const panel=$('#pushsettings'),body=$('#pushbody');
  panel.showModal();body.replaceChildren();
- const text=document.createElement('p');text.textContent='Get a gentle heads-up when anyone shares a check-in, message, idea, or vote. Both Mum and Dad can enable this on their own phones.';body.append(text);
+ const text=document.createElement('p');text.textContent='Get a gentle heads-up when anyone shares a check-in, message, idea, or vote. Each parent can enable this on their own phone.';body.append(text);
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  if(ios&&!standalone){text.textContent='On your iPhone, open Connect in Safari. Tap Share → Add to Home Screen. Open Connect using its new Home Screen icon, sign in, and tap Notifications again.';return}

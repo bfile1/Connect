@@ -37,6 +37,7 @@ create table if not exists public.connect_profiles(
 insert into public.connect_profiles(family_id,person,name,icon,age)
  select distinct m.family_id,p.person,p.name,p.icon,p.age from public.connect_members m cross join
  (values(0,'Dad','🌿',null::integer),(1,'Mum','🌸',null::integer),(2,'Buddy','🦁',7),(3,'Archie','🐻',9),(4,'Ashton','🦊',11)) as p(person,name,icon,age)
+ where not exists(select 1 from public.connect_profiles existing where existing.family_id=m.family_id)
  on conflict(family_id,person) do nothing;
 alter table public.connect_profiles enable row level security;
 revoke all on public.connect_profiles from anon,authenticated;

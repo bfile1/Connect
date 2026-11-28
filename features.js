@@ -1,10 +1,9 @@
-const profileDefaults=[{name:'Dad',emoji:'🌿',age:null},{name:'Mum',emoji:'🌸',age:null},{name:'Buddy',emoji:'🦁',age:7},{name:'Archie',emoji:'🐻',age:9},{name:'Ashton',emoji:'🦊',age:11}];
-const people=profileDefaults.map((p,i)=>({...p,role:i<2?'Parent':'Age '+p.age}));
+const people=[];
 const profileIcons=['🌿','🌸','🦁','🐻','🦊','🐨','🐼','🐯','🐸','🐶','🐱','🦋','🐬','🦉','🌻','⭐','🚀','🌈','⚽','🎨'];
-function applyProfiles(rows){for(let i=0;i<people.length;i++){const row=rows.find(p=>p.person===i);people[i]={...profileDefaults[i],...(row?{name:row.name,emoji:row.icon,age:row.age,createdAt:row.created_at,updatedAt:row.updated_at}:{})};people[i].role=(i<2?'Parent':'')+(people[i].age!==null?(i<2?' · ':'')+'Age '+people[i].age:'')}}
+function applyProfiles(rows){people.length=0;for(const row of rows){people[row.person]={name:row.name,emoji:row.icon,age:row.age,createdAt:row.created_at,updatedAt:row.updated_at,role:(row.person<2?'Parent':'')+(row.age!==null?(row.person<2?' · ':'')+'Age '+row.age:'')}}}
 const checkinDrafts=new Map(),snapshotCache=new Map();
 let saving=false;
-function setSaving(value){saving=value;for(const selector of ['#switch','#signout','#editprofile','[data-person]','nav button','#checkform button','#checkform input','#checkform textarea','#messageform button','#messageform textarea','#messageform select','#ideaform button','#ideaform input','#ideaform select'])document.querySelectorAll(selector).forEach(b=>b.disabled=value)}
+function setSaving(value){saving=value;for(const selector of ['#switch','#signout','#editprofile','#managefamily','[data-person]','nav button','#checkform button','#checkform input','#checkform textarea','#messageform button','#messageform textarea','#messageform select','#ideaform button','#ideaform input','#ideaform select'])document.querySelectorAll(selector).forEach(b=>b.disabled=value)}
 function snapshotMarkup(path,addedAt){return path?`<figure class="snapshot"><img data-snapshot="${esc(path)}" alt="Family snapshot attached to this check-in" loading="lazy"><figcaption>Daily snapshot${timestampMarkup(addedAt,null,{label:"Photo added"})}</figcaption></figure>`:''}
 async function hydrateSnapshots(container){
  const images=[...container.querySelectorAll('[data-snapshot]')],generation=authGeneration;

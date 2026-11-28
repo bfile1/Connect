@@ -10,7 +10,7 @@ const scoreText=value=>value===null||value===undefined?'—':value+' / 5';
 function toast(text){$('#toast').textContent=text;$('#toast').style.display='block';setTimeout(()=>$('#toast').style.display='none',3500)}
 function buttons(){return people.map((p,i)=>membership?.slots.includes(i)?`<button class="person ${current===i?'selected':''}" data-person="${i}" ${saving?'disabled':''}><span class="avatar">${esc(p.emoji)}</span>${esc(p.name)}<small>${esc(p.role)}</small></button>`:'').join('')}
 function render(){
- document.querySelector('[data-tab=history]').hidden=!canViewHistory();if(tab==='history'&&!canViewHistory())tab='checkin';
+ $('#managefamily').hidden=!canViewHistory();document.querySelector('[data-tab=history]').hidden=!canViewHistory();if(tab==='history'&&!canViewHistory())tab='checkin';
  if(typeof updatePushButton==='function')updatePushButton();$('#people').innerHTML=buttons();$('#pickerPeople').innerHTML=buttons();
  document.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{if(saving)return;current=Number(b.dataset.person);$('#picker').close();render()});
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
@@ -68,8 +68,8 @@ async function toggleLove(id){
  finally{votePending.delete(key);if(tab==='ideas')document.querySelectorAll('[data-like]').forEach(b=>{if(b.dataset.like===id)b.disabled=false})}
 }
 $('#switch').onclick=()=>{if(saving)return;current=null;render();$('#picker').showModal()};
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(saving)return;tab=b.dataset.tab;render()});bootCloud();
-$('#signout').onclick=async()=>{if(saving)return;authGeneration++;loadSequence++;try{await request('/auth/v1/logout',{method:'POST'})}catch{}$('#pushsettings').close();$('#profilesettings').close();resetHistory();session=null;membership=null;current=null;data={checks:{},messages:[],ideas:[]};checkinDrafts.clear();snapshotCache.clear();ideaDraft={text:'',category:'🌳 Outings'};applyProfiles([]);localStorage.removeItem('connect-session');showLogin()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(saving)return;tab=b.dataset.tab;render()});initialiseAuth();
+$('#signout').onclick=async()=>{if(saving)return;authGeneration++;loadSequence++;try{await request('/auth/v1/logout',{method:'POST'})}catch{}$('#pushsettings').close();$('#profilesettings').close();$('#familysettings').close();resetHistory();session=null;membership=null;current=null;data={checks:{},messages:[],ideas:[]};checkinDrafts.clear();snapshotCache.clear();ideaDraft={text:'',category:'🌳 Outings'};applyProfiles([]);localStorage.removeItem('connect-session');showLogin()};
 setInterval(()=>{
  if(!session||!membership||saving||votePending.size||checkinDrafts.size||document.querySelector('form')?.contains(document.activeElement))return;
  loadCloud().then(changed=>{if(changed&&!saving&&!votePending.size&&!checkinDrafts.size&&!document.querySelector('form')?.contains(document.activeElement))render()}).catch(()=>{});
