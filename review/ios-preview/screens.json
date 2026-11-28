@@ -1,0 +1,202 @@
+[
+  {
+    "id": "00-launch-artwork",
+    "title": "Launch artwork · approximation",
+    "group": "Getting started",
+    "file": "00-launch-artwork.png",
+    "fullFile": null,
+    "note": "Rendered from the Xcode launch asset, not an iOS Simulator capture."
+  },
+  {
+    "id": "01-welcome",
+    "title": "Opening / sign in",
+    "group": "Getting started",
+    "file": "01-welcome.png",
+    "fullFile": "01-welcome-full.png",
+    "note": ""
+  },
+  {
+    "id": "02-create-account",
+    "title": "Create a parent account",
+    "group": "Getting started",
+    "file": "02-create-account.png",
+    "fullFile": "02-create-account-full.png",
+    "note": "Self-service release mode; email configuration is still required."
+  },
+  {
+    "id": "03-password-help",
+    "title": "Forgotten password",
+    "group": "Getting started",
+    "file": "03-password-help.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "04-new-password",
+    "title": "Choose a new password",
+    "group": "Getting started",
+    "file": "04-new-password.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "05-family-setup",
+    "title": "Set up your family",
+    "group": "Getting started",
+    "file": "05-family-setup.png",
+    "fullFile": "05-family-setup-full.png",
+    "note": ""
+  },
+  {
+    "id": "06-child-picker",
+    "title": "Shared-device profile picker",
+    "group": "Getting started",
+    "file": "06-child-picker.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "07-daily-checkin",
+    "title": "Daily check-in · first view",
+    "group": "Everyday use",
+    "file": "07-daily-checkin.png",
+    "fullFile": "07-daily-checkin-full.png",
+    "note": ""
+  },
+  {
+    "id": "07-ratings",
+    "title": "Check-in sliders · scrolled",
+    "group": "Everyday use",
+    "file": "07-ratings.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "08-snapshot",
+    "title": "Daily snapshot · scrolled",
+    "group": "Everyday use",
+    "file": "08-snapshot.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "09-messages",
+    "title": "Little messages · first view",
+    "group": "Everyday use",
+    "file": "09-messages.png",
+    "fullFile": "09-messages-full.png",
+    "note": ""
+  },
+  {
+    "id": "09-message-board",
+    "title": "Family messages · scrolled",
+    "group": "Everyday use",
+    "file": "09-message-board.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "10-family-ideas",
+    "title": "Family ideas · first view",
+    "group": "Everyday use",
+    "file": "10-family-ideas.png",
+    "fullFile": "10-family-ideas-full.png",
+    "note": ""
+  },
+  {
+    "id": "10-idea-board",
+    "title": "Ideas and loves · scrolled",
+    "group": "Everyday use",
+    "file": "10-idea-board.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "11-history",
+    "title": "Family history · first view",
+    "group": "Everyday use",
+    "file": "11-history.png",
+    "fullFile": "11-history-full.png",
+    "note": ""
+  },
+  {
+    "id": "11-history-entries",
+    "title": "History entries · scrolled",
+    "group": "Everyday use",
+    "file": "11-history-entries.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "12-my-profile",
+    "title": "Edit your profile",
+    "group": "Settings",
+    "file": "12-my-profile.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "13-colours",
+    "title": "Colour schemes",
+    "group": "Settings",
+    "file": "13-colours.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "14-family-invitations",
+    "title": "Family & device invitations",
+    "group": "Settings",
+    "file": "14-family-invitations.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "15-notifications",
+    "title": "Native notification settings",
+    "group": "Settings",
+    "file": "15-notifications.png",
+    "fullFile": null,
+    "note": "Apple’s actual permission prompt is not simulated."
+  },
+  {
+    "id": "16-account-data",
+    "title": "Account & data controls",
+    "group": "Settings",
+    "file": "16-account-data.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "17-deletion-controls",
+    "title": "Deletion controls · scrolled",
+    "group": "Settings",
+    "file": "17-deletion-controls.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
+    "id": "18-privacy",
+    "title": "Privacy policy · draft",
+    "group": "Information",
+    "file": "18-privacy.png",
+    "fullFile": "18-privacy-full.png",
+    "note": "Operator details and policies require review before release."
+  },
+  {
+    "id": "18-terms",
+    "title": "Parent terms · draft",
+    "group": "Information",
+    "file": "18-terms.png",
+    "fullFile": "18-terms-full.png",
+    "note": "Operator details and policies require review before release."
+  },
+  {
+    "id": "18-support",
+    "title": "Support",
+    "group": "Information",
+    "file": "18-support.png",
+    "fullFile": "18-support-full.png",
+    "note": "Operator details and policies require review before release."
+  }
+]
