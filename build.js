@@ -15,5 +15,5 @@ if (previewUrl && previewKey) {
  const url = new URL(previewUrl);
  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Use an HTTPS Supabase project URL.');
  if (!(previewKey.startsWith('sb_publishable_') || (previewKey.startsWith('eyJ') && JSON.parse(Buffer.from(previewKey.split('.')[1], 'base64url')).role === 'anon'))) throw new Error('Only a public publishable or anon key may be included in the website.');
- fs.writeFileSync(path.join(output, 'config.js'), 'window.CONNECT_CONFIG = '+JSON.stringify({url:url.origin,publishableKey:previewKey})+';\n');
+ fs.writeFileSync(path.join(output, 'config.js'), 'window.CONNECT_CONFIG = '+JSON.stringify({url:url.origin,publishableKey:previewKey,manualAccounts:true})+';\n');
 }

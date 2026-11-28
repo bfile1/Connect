@@ -19,6 +19,7 @@ function authPanel(title,description,body){
  $('#signout').hidden=!session;$('#switch').hidden=true;
 }
 function showSignup(){
+ if(CONNECT_CONFIG.manualAccounts)return showLogin('Ask the beta organiser to create your account, then sign in through your invitation link.');
  if(!pendingInvitation)return showLogin('Open your beta or family invitation link to create an account.');
  authPanel('A little closer, together','Create your own account. Keep this invitation link so you can reopen it after confirming your email.',`<form id="signup"><label for="signupemail">Email</label><input id="signupemail" name="email" type="email" autocomplete="email" required><label for="signuppassword">Password</label><input id="signuppassword" name="password" type="password" minlength="10" autocomplete="new-password" required><p id="signuperror" role="alert"></p><button class="primary">Create account</button></form><p id="signupstatus" role="status"></p><button class="quiet" id="backlogin">Already have an account? Sign in</button>`);
  $('#backlogin').onclick=()=>showLogin();
@@ -44,6 +45,7 @@ function showFamilySetup(){
  };
 }
 function showRecovery(){
+ if(CONNECT_CONFIG.manualAccounts){authPanel('Account help','Accounts are created manually during this beta. Ask the beta organiser to create your account or reset a forgotten password in Supabase.',`<p>Email confirmation and password-reset emails are not enabled. Signed-in parents can change their own password under My profile. Ask the beta organiser for forgotten-password or shared-device resets.</p><button id="manualback" class="quiet">Back to sign in</button>`);$('#manualback').onclick=()=>showLogin();return}
  authPanel('Find your way back','Enter your account email and we’ll request a password reset link.',`<form id="recover"><label for="recoveremail">Email</label><input id="recoveremail" name="email" type="email" autocomplete="email" required><button class="primary">Send reset link</button></form><p id="recoverstatus" role="status"></p><button class="quiet" id="recoverback">Back to sign in</button>`);
  $('#recoverback').onclick=()=>showLogin();$('#recover').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{await request('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+'/'),{method:'POST',body:{email:new FormData(e.target).get('email')}});$('#recoverstatus').textContent='If this account can receive email, a reset link is on its way.'}catch(error){$('#recoverstatus').textContent=error.message}finally{button.disabled=false}};
 }

@@ -50,3 +50,5 @@ The timestamp trigger preserves original creation time on edits, ignores client-
 
 ## Separate families in the beta
 See [the family-beta activation guide](supabase/FAMILY-BETA-SETUP.md). Existing parents can invite siblings to create independent family spaces, then parents can invite their partner or a shared children's device. Family creation/joining requires a valid beta/family invitation and confirmed email; family membership remains server-controlled. The additive migration and Supabase Auth signup/URL/email settings must be configured before deploying this branch. The original family's accounts and history are preserved.
+
+The current beta uses [manually provisioned, confirmed Supabase accounts](supabase/MANUAL-BETA-ACCOUNTS.md). Invitations and private family creation work without a domain or SMTP sender. Public account signup is hidden, forgotten-password help directs users to the organiser, and signed-in parents can change their own password in My profile. Project owners must disable public signup and any unfinished SMTP configuration in Supabase settings.

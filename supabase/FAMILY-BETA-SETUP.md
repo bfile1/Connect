@@ -1,5 +1,7 @@
 # Invite-only family beta
 
+**Current mode:** accounts are provisioned manually, without SMTP. Follow [Manual beta accounts](MANUAL-BETA-ACCOUNTS.md) for current setup. The email signup and SMTP steps below describe the optional future email-enabled mode; do not enable public signup merely to use manual beta invitations.
+
 This branch adds self-service accounts/family setup to the **same Connect website**, with independent family IDs and database access rules. It does not copy the original family's names, entries, photos, or accounts into new families. The production site/database have not been changed merely by saving this branch.
 
 ## User flow
