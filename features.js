@@ -1,11 +1,11 @@
 const profileDefaults=[{name:'Dad',emoji:'🌿',age:null},{name:'Mum',emoji:'🌸',age:null},{name:'Buddy',emoji:'🦁',age:7},{name:'Archie',emoji:'🐻',age:9},{name:'Ashton',emoji:'🦊',age:11}];
 const people=profileDefaults.map((p,i)=>({...p,role:i<2?'Parent':'Age '+p.age}));
 const profileIcons=['🌿','🌸','🦁','🐻','🦊','🐨','🐼','🐯','🐸','🐶','🐱','🦋','🐬','🦉','🌻','⭐','🚀','🌈','⚽','🎨'];
-function applyProfiles(rows){for(let i=0;i<people.length;i++){const row=rows.find(p=>p.person===i);people[i]={...profileDefaults[i],...(row?{name:row.name,emoji:row.icon,age:row.age}:{})};people[i].role=(i<2?'Parent':'')+(people[i].age!==null?(i<2?' · ':'')+'Age '+people[i].age:'')}}
+function applyProfiles(rows){for(let i=0;i<people.length;i++){const row=rows.find(p=>p.person===i);people[i]={...profileDefaults[i],...(row?{name:row.name,emoji:row.icon,age:row.age,createdAt:row.created_at,updatedAt:row.updated_at}:{})};people[i].role=(i<2?'Parent':'')+(people[i].age!==null?(i<2?' · ':'')+'Age '+people[i].age:'')}}
 const checkinDrafts=new Map(),snapshotCache=new Map();
 let saving=false;
 function setSaving(value){saving=value;for(const selector of ['#switch','#signout','#editprofile','[data-person]','nav button','#checkform button','#checkform input','#checkform textarea','#messageform button','#messageform textarea','#messageform select','#ideaform button','#ideaform input','#ideaform select'])document.querySelectorAll(selector).forEach(b=>b.disabled=value)}
-function snapshotMarkup(path){return path?`<figure class="snapshot"><img data-snapshot="${esc(path)}" alt="Family snapshot attached to this check-in" loading="lazy"><figcaption>Daily snapshot</figcaption></figure>`:''}
+function snapshotMarkup(path,addedAt){return path?`<figure class="snapshot"><img data-snapshot="${esc(path)}" alt="Family snapshot attached to this check-in" loading="lazy"><figcaption>Daily snapshot${timestampMarkup(addedAt,null,{label:"Photo added"})}</figcaption></figure>`:''}
 async function hydrateSnapshots(container){
  const images=[...container.querySelectorAll('[data-snapshot]')],generation=authGeneration;
  const paths=[...new Set(images.map(img=>img.dataset.snapshot))];if(!paths.length)return;
@@ -40,6 +40,6 @@ async function saveCheckin(person,draft){
 }
 function openProfile(){
  if(current===null){$('#picker').showModal();toast('Choose your profile, then tap My profile.');return}
- const person=current,p=people[person];$('#profilebody').innerHTML=`<form id="profileform"><label for="profilename">Name</label><input id="profilename" name="name" value="${esc(p.name)}" maxlength="40" required><label for="profileicon">Icon</label><select id="profileicon" name="icon">${profileIcons.map(icon=>`<option ${icon===p.emoji?'selected':''}>${icon}</option>`).join('')}</select><label for="profileage">Age (optional)</label><input id="profileage" name="age" type="number" min="0" max="120" step="1" value="${p.age??''}"><p id="profileerror" role="alert"></p><button class="primary">Save my profile</button></form>`;$('#profilesettings').showModal();
+ const person=current,p=people[person];$('#profilebody').innerHTML=`<form id="profileform">${timestampMarkup(p.createdAt,p.updatedAt,{label:"Profile created"})}<label for="profilename">Name</label><input id="profilename" name="name" value="${esc(p.name)}" maxlength="40" required><label for="profileicon">Icon</label><select id="profileicon" name="icon">${profileIcons.map(icon=>`<option ${icon===p.emoji?'selected':''}>${icon}</option>`).join('')}</select><label for="profileage">Age (optional)</label><input id="profileage" name="age" type="number" min="0" max="120" step="1" value="${p.age??''}"><p id="profileerror" role="alert"></p><button class="primary">Save my profile</button></form>`;$('#profilesettings').showModal();
  $('#profileform').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),name=f.get('name').trim(),age=f.get('age');if(!name)return;const button=e.target.querySelector('button');button.disabled=true;try{await rest('connect_profiles?family_id=eq.'+membership.family_id+'&person=eq.'+person,{method:'PATCH',body:{name,icon:f.get('icon'),age:age===''?null:Number(age)}});await loadCloud();$('#profilesettings').close();render();toast('Your profile is updated.')}catch(error){$('#profileerror').textContent=error.message}finally{button.disabled=false}};
 }

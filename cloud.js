@@ -24,7 +24,7 @@ async function loadCloud(){
  allRows('connect_ideas'+filter+'&order=created_at.desc,id.desc'),allRows('connect_votes'+filter+'&order=idea_id.asc,person.asc'),rest('connect_profiles'+filter)
  ]);
  if(sequence!==loadSequence||generation!==authGeneration)return false;
- const next={checks:{},messages:messages.map(x=>({from:x.person,to:x.recipient,text:x.body})),ideas:ideas.map(x=>({id:x.id,from:x.person,category:x.category,text:x.body,createdAt:x.created_at,votes:votes.filter(v=>v.idea_id===x.id).map(v=>v.person)}))};
+ const next={checks:{},messages:messages.map(x=>({from:x.person,to:x.recipient,text:x.body,createdAt:x.created_at,updatedAt:x.updated_at})),ideas:ideas.map(x=>({id:x.id,from:x.person,category:x.category,text:x.body,createdAt:x.created_at,updatedAt:x.updated_at,voteDetails:votes.filter(v=>v.idea_id===x.id),votes:votes.filter(v=>v.idea_id===x.id).map(v=>v.person)}))};
  checks.forEach(x=>{next.checks[x.day]??={};next.checks[x.day][x.person]=x});
  membership=member;applyProfiles(profiles);data=next;return true;
 }

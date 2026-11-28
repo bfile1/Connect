@@ -40,3 +40,10 @@ Mum and Dad have a **History** tab with member and inclusive date-range filters,
 
 ## Staged family interface improvements
 See [the data-preserving upgrade guide](supabase/UPGRADE-20261128.md) for themes, category ideas, optional check-ins, profile editing, snapshots and love fixes. These require an additive database migration and staging validation before production deployment. Existing daily/history records remain attached to stable person IDs.
+
+## Input timestamps and optional sliders
+The wellbeing, happiness and energy controls are sliding scales again. Muted sliders are unanswered: focus alone does not select the middle value. Drag/tap or use the keyboard to answer, and use **Leave blank** to clear a rating.
+
+Run `supabase/migrations/20261128_input_timestamps.sql` after the family upgrade to record submission and last-change times for check-ins, messages, ideas, loves and profiles. Photos also track when they were attached. The migration only adds columns and timestamp triggers, keeps existing data, and is repeatable. Existing message/idea creation times are retained. Unrecorded historical times remain blank and are labelled **time not recorded**; migration time is never substituted. Times display in the viewer's device timezone, using Australian date formatting. Check-in history still holds the latest entry per person/day, not a full revision archive. Removing a love removes its current record; this is not a historical log of removed loves.
+
+The timestamp trigger preserves original creation time on edits, ignores client-provided timestamps by replacing them with server time, and leaves timestamps unchanged for no-op saves, so an unchanged check-in does not generate an extra push. Frontend timestamp labels tolerate missing columns until this additive migration is run.
