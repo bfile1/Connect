@@ -2,8 +2,8 @@ import Capacitor
 import UIKit
 
 class ConnectViewController: CAPBridgeViewController {
-    override func loadView() {
-        super.loadView()
+    override func viewDidLoad() {
+        super.viewDidLoad()
         guard let webView = webView else { return }
 
         // Capacitor normally uses the web view as the full-screen root view.
