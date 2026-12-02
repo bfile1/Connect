@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check app.js && node --check cloud.js && node --check config.js && node --check build.js && node --check push.js && node --check sw.js && node --check history.js && node --check features.js && node --check appearance.js && node --check timestamps.js && node --check families.js && node --check auth-store.js && node --check account.js && node --check legal.js && node --check scripts/build-ios.js && node --check scripts/configure-ios.js",
+    "check": "node --check server.js && node --check app.js && node --check cloud.js && node --check config.js && node --check build.js && node --check push.js && node --check sw.js && node --check history.js && node --check features.js && node --check appearance.js && node --check timestamps.js && node --check families.js && node --check auth-store.js && node --check account.js && node --check legal.js && node --check polish.js && node --check scripts/build-ios.js && node --check scripts/configure-ios.js",
     "build": "node build.js",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/family-browser.cjs && node tests/family-onboarding-browser.cjs && node tests/store-browser.cjs",

@@ -128,6 +128,14 @@
     "note": ""
   },
   {
+    "id": "12-settings-menu",
+    "title": "Grouped settings",
+    "group": "Settings",
+    "file": "12-settings-menu.png",
+    "fullFile": null,
+    "note": ""
+  },
+  {
     "id": "12-my-profile",
     "title": "Edit your profile",
     "group": "Settings",
