@@ -18,3 +18,4 @@ ios/App/build/
 *.xcresult
 *.ipa
 .DS_Store
+downloads/connect-test/
