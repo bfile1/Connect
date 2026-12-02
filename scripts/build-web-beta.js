@@ -15,7 +15,10 @@ fs.rmSync(output, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'dist'), output, { recursive: true });
 fs.rmSync(path.join(output, 'push-setup.html'), { force: true });
 fs.writeFileSync(path.join(output, 'config.js'), 'window.CONNECT_CONFIG = ' + JSON.stringify({
- url: testURL, publishableKey: testKey, manualAccounts: true, requirePKCE: true
+ url: testURL, publishableKey: testKey, manualAccounts: true, requirePKCE: true,
+ operatorName: 'Billy Filewood', supportEmail: 'billyfilewood@hotmail.com',
+ dataRegion: 'Oceania (Sydney), Australia', betaPolicyConfigured: true,
+ backupPolicy: 'For this beta, the operator relies on Supabase provider backup facilities and does not keep separate manual database or photo backups. Backup availability and retention depend on the Supabase project plan; a fixed retention period has not been verified. Supabase database backups do not include uploaded photo files. Deleted records may remain in provider-managed backups until those copies expire under the provider’s applicable policies. Recovery of beta entries or photos is not guaranteed. Contact support for current backup and deletion information.'
 }) + ';\n');
 const index = path.join(output, 'index.html');
 fs.writeFileSync(index, fs.readFileSync(index, 'utf8')
